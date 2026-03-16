@@ -217,6 +217,46 @@ button {
   padding: 24px;
 }
 
+.approval-list {
+  display: grid;
+  gap: 14px;
+}
+
+.approval-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.approval-card p,
+.approval-card span {
+  color: rgba(247, 244, 234, 0.72);
+}
+
+.approval-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.action-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #0b1017;
+  background: #f5b25d;
+  cursor: pointer;
+}
+
+.action-button.subtle {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f7f4ea;
+}
+
 .table-wrap {
   overflow-x: auto;
 }

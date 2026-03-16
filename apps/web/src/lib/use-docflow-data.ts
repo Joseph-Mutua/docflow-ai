@@ -27,6 +27,7 @@ const fallbackState: DocflowDataState = {
 
 export function useDocflowData() {
   const [state, setState] = useState<DocflowDataState>(fallbackState);
+  const [remoteAvailable, setRemoteAvailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,10 +43,12 @@ export function useDocflowData() {
       .then((data) => {
         if (active) {
           setState(data);
+          setRemoteAvailable(true);
         }
       })
       .catch(() => {
         setState(fallbackState);
+        setRemoteAvailable(false);
       });
 
     return () => {
@@ -53,6 +56,77 @@ export function useDocflowData() {
     };
   }, []);
 
-  return state;
-}
+  async function runReviewAction(
+    documentId: string,
+    decision: 'approve' | 'reprocess' | 'escalate',
+    reason: string,
+  ) {
+    if (remoteAvailable) {
+      try {
+        const response = await fetch('/api/graphql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operationName: 'ApproveDocumentMutation',
+            variables: {
+              input: {
+                documentId,
+                decision,
+                actor: 'docflow.operator',
+                reason,
+              },
+            },
+          }),
+        });
 
+        if (!response.ok) {
+          throw new Error('Review action failed');
+        }
+
+        const result = (await response.json()) as {
+          data?: { approveDocument?: ShipmentDocument };
+        };
+
+        if (result.data?.approveDocument) {
+          setState((current) => ({
+            ...current,
+            documents: current.documents.map((item) =>
+              item.id === documentId ? result.data!.approveDocument! : item,
+            ),
+          }));
+          return;
+        }
+      } catch {
+        setRemoteAvailable(false);
+      }
+    }
+
+    setState((current) => ({
+      ...current,
+      documents: current.documents.map((document) =>
+        document.id === documentId
+          ? {
+              ...document,
+              status:
+                decision === 'approve'
+                  ? 'approved'
+                  : decision === 'reprocess'
+                    ? 'classified'
+                    : 'needs_review',
+              queue: decision === 'approve' ? 'approval' : 'review',
+            }
+          : document,
+      ),
+    }));
+  }
+
+  return {
+    ...state,
+    approveDocument: (documentId: string) =>
+      runReviewAction(documentId, 'approve', 'Approved from Approval Center'),
+    reprocessDocument: (documentId: string) =>
+      runReviewAction(documentId, 'reprocess', 'Reprocess requested from Mismatch Queue'),
+    escalateDocument: (documentId: string) =>
+      runReviewAction(documentId, 'escalate', 'Escalated from Mismatch Queue'),
+  };
+}

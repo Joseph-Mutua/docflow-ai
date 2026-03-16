@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 
 import type { ShipmentDocument } from '@docflow/shared';
 
+import { ApprovalCenter } from './components/approval-center';
 import { DocumentInbox } from './components/document-inbox';
+import { MismatchQueue } from './components/mismatch-queue';
 import { ReviewWorkbench } from './components/review-workbench';
 import { useDocflowData } from './lib/use-docflow-data';
 import './styles.css';
@@ -50,9 +52,11 @@ function StatusStrip({ documents }: { documents: ShipmentDocument[] }) {
   );
 }
 
-function DashboardView() {
-  const { analytics, documents, exceptions } = useDocflowData();
-
+function DashboardView({
+  analytics,
+  documents,
+  exceptions,
+}: ReturnType<typeof useDocflowData>) {
   return (
     <section className="panel-grid">
       <article className="hero-card">
@@ -139,7 +143,8 @@ function PlaceholderView({ title, body }: { title: string; body: string }) {
 
 export function App() {
   const [view, setView] = useState<ViewKey>('dashboard');
-  const { documents, shipments } = useDocflowData();
+  const docflow = useDocflowData();
+  const { documents, shipments } = docflow;
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | undefined>(
     documents[0]?.id,
   );
@@ -171,7 +176,7 @@ export function App() {
       </aside>
 
       <main className="main-content">
-        {view === 'dashboard' && <DashboardView />}
+        {view === 'dashboard' && <DashboardView {...docflow} />}
         {view === 'inbox' && (
           <DocumentInbox
             documents={documents}
@@ -181,16 +186,15 @@ export function App() {
         )}
         {view === 'review' && <ReviewWorkbench document={selectedDocument} shipment={selectedShipment} />}
         {view === 'mismatch' && (
-          <PlaceholderView
-            title="Mismatch Queue"
-            body="Issue clusters, SLA indicators, and escalation actions will render here."
+          <MismatchQueue
+            documents={documents}
+            exceptions={docflow.exceptions}
+            onEscalate={docflow.escalateDocument}
+            onReprocess={docflow.reprocessDocument}
           />
         )}
         {view === 'approval' && (
-          <PlaceholderView
-            title="Approval Center"
-            body="Bulk approvals, publish actions, and downstream workflow triggers will render here."
-          />
+          <ApprovalCenter documents={documents} onApprove={docflow.approveDocument} />
         )}
       </main>
     </div>
