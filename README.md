@@ -25,3 +25,9 @@ The repository is organized as a pnpm workspace:
 - `apps/api/src/routes/graphql.ts`: GraphQL-flavored surface for configurable module actions
 - `modules/docflow-ai/module.yaml`: App Module metadata, routes, components, and permissions
 
+## Development
+
+- `pnpm install`
+- `pnpm dev:api`
+- `pnpm dev:web`
+- `pnpm --filter @docflow/api test`

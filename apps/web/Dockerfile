@@ -11,8 +11,9 @@ COPY apps/web/tsconfig.json apps/web/tsconfig.json
 COPY apps/web/tsconfig.node.json apps/web/tsconfig.node.json
 COPY apps/web/vite.config.ts apps/web/vite.config.ts
 COPY packages/shared/src packages/shared/src
+COPY packages/shared/tsconfig.json packages/shared/tsconfig.json
 
 RUN corepack enable
+RUN pnpm install --filter @docflow/web... --filter @docflow/shared...
 
-CMD ["node", "--watch", "apps/web/src/main.tsx"]
-
+CMD ["pnpm", "--filter", "@docflow/web", "dev"]
