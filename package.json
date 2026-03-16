@@ -1,0 +1,14 @@
+{
+  "name": "docflow-ai",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @docflow/web dev",
+    "dev:api": "pnpm --filter @docflow/api dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint"
+  }
+}
+
