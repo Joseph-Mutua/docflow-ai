@@ -1,0 +1,192 @@
+import { useMemo, useState } from 'react';
+
+import type { ShipmentDocument } from '@docflow/shared';
+
+import { useDocflowData } from './lib/use-docflow-data';
+import './styles.css';
+
+type ViewKey = 'dashboard' | 'inbox' | 'review' | 'mismatch' | 'approval';
+
+const navigation: Array<{ key: ViewKey; label: string }> = [
+  { key: 'dashboard', label: 'Overview' },
+  { key: 'inbox', label: 'Document Inbox' },
+  { key: 'review', label: 'Review Workbench' },
+  { key: 'mismatch', label: 'Mismatch Queue' },
+  { key: 'approval', label: 'Approval Center' },
+];
+
+function formatPercent(value: number) {
+  return `${Math.round(value * 100)}%`;
+}
+
+function StatusStrip({ documents }: { documents: ShipmentDocument[] }) {
+  const summary = useMemo(() => {
+    const needsReview = documents.filter((document) => document.status === 'needs_review').length;
+    const approved = documents.filter((document) => document.status === 'approved').length;
+    const highPriority = documents.filter(
+      (document) => document.priority === 'critical' || document.priority === 'high',
+    ).length;
+
+    return { needsReview, approved, highPriority };
+  }, [documents]);
+
+  return (
+    <div className="status-strip">
+      <div>
+        <span>Needs Review</span>
+        <strong>{summary.needsReview}</strong>
+      </div>
+      <div>
+        <span>Approved Today</span>
+        <strong>{summary.approved}</strong>
+      </div>
+      <div>
+        <span>Priority Lane</span>
+        <strong>{summary.highPriority}</strong>
+      </div>
+    </div>
+  );
+}
+
+function DashboardView() {
+  const { analytics, documents, exceptions } = useDocflowData();
+
+  return (
+    <section className="panel-grid">
+      <article className="hero-card">
+        <p className="eyebrow">CXTMS DocFlow AI</p>
+        <h1>AI shipment document intelligence and exception operations workbench</h1>
+        <p className="lede">
+          Touchless extraction, shipment-aware validation, and human review queues for B/L, AWB,
+          invoices, customs docs, POD, and carrier paperwork.
+        </p>
+        <StatusStrip documents={documents} />
+      </article>
+
+      <article className="metric-card">
+        <span>Auto-Approval Rate</span>
+        <strong>{formatPercent(analytics.autoApprovalRate)}</strong>
+        <p>High-confidence docs that cleared validation without a manual touch.</p>
+      </article>
+
+      <article className="metric-card">
+        <span>Extraction Accuracy</span>
+        <strong>{formatPercent(analytics.extractionAccuracy)}</strong>
+        <p>Average confidence across OCR + field extraction runs.</p>
+      </article>
+
+      <article className="metric-card">
+        <span>Exception Rate</span>
+        <strong>{formatPercent(analytics.exceptionRate)}</strong>
+        <p>Documents that produced a blocking or warning mismatch.</p>
+      </article>
+
+      <article className="metric-card accent">
+        <span>Touchless Published</span>
+        <strong>{analytics.touchlessPublished}</strong>
+        <p>Documents pushed downstream into jobs, orders, or shipment records.</p>
+      </article>
+
+      <article className="chart-card">
+        <div className="card-heading">
+          <h2>Document Mix</h2>
+          <span>{analytics.documentsToday} processed today</span>
+        </div>
+        <div className="bar-list">
+          {analytics.byType.map((item) => (
+            <div key={item.type} className="bar-row">
+              <span>{item.type.replaceAll('_', ' ')}</span>
+              <div className="bar-track">
+                <div
+                  className="bar-fill"
+                  style={{ width: `${(item.count / analytics.documentsToday) * 100}%` }}
+                />
+              </div>
+              <strong>{item.count}</strong>
+            </div>
+          ))}
+        </div>
+      </article>
+
+      <article className="chart-card">
+        <div className="card-heading">
+          <h2>Mismatch Categories</h2>
+          <span>{exceptions.length} active exceptions</span>
+        </div>
+        <div className="chip-grid">
+          {analytics.mismatchCategories.map((item) => (
+            <div key={item.label} className="chip-card">
+              <strong>{item.count}</strong>
+              <span>{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </article>
+    </section>
+  );
+}
+
+function PlaceholderView({ title, body }: { title: string; body: string }) {
+  return (
+    <section className="placeholder-card">
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </section>
+  );
+}
+
+export function App() {
+  const [view, setView] = useState<ViewKey>('dashboard');
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div>
+          <p className="eyebrow">Operations Console</p>
+          <h2>DocFlow AI</h2>
+        </div>
+        <nav>
+          {navigation.map((item) => (
+            <button
+              key={item.key}
+              className={item.key === view ? 'nav-button active' : 'nav-button'}
+              onClick={() => setView(item.key)}
+              type="button"
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="main-content">
+        {view === 'dashboard' && <DashboardView />}
+        {view === 'inbox' && (
+          <PlaceholderView
+            title="Document Inbox"
+            body="Inbox queue, confidence badges, and shipment-linked intake will render here."
+          />
+        )}
+        {view === 'review' && (
+          <PlaceholderView
+            title="Review Workbench"
+            body="Side-by-side viewer, extracted fields, and mismatch resolution controls will render here."
+          />
+        )}
+        {view === 'mismatch' && (
+          <PlaceholderView
+            title="Mismatch Queue"
+            body="Issue clusters, SLA indicators, and escalation actions will render here."
+          />
+        )}
+        {view === 'approval' && (
+          <PlaceholderView
+            title="Approval Center"
+            body="Bulk approvals, publish actions, and downstream workflow triggers will render here."
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
