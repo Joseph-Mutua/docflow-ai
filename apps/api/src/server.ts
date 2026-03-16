@@ -1,13 +1,8 @@
-import express from 'express';
+import { createApp } from './app';
 
-const app = express();
 const port = Number(process.env.PORT ?? 4000);
-
-app.get('/health', (_request, response) => {
-  response.json({ status: 'ok', service: 'docflow-api' });
-});
+const app = createApp();
 
 app.listen(port, () => {
   console.log(`DocFlow API listening on ${port}`);
 });
-
