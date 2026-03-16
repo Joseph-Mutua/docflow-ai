@@ -11,8 +11,11 @@ import {
 export interface Store {
   listDocuments(): ShipmentDocument[];
   getDocument(documentId: string): ShipmentDocument | undefined;
+  addDocument(document: ShipmentDocument): ShipmentDocument;
+  updateDocument(documentId: string, updater: (document: ShipmentDocument) => ShipmentDocument): ShipmentDocument | undefined;
   listShipments(): ShipmentRecord[];
   getShipment(shipmentId: string): ShipmentRecord | undefined;
+  findShipmentByHint(hint: string): ShipmentRecord | undefined;
   listExceptions(): DocumentException[];
   getAnalytics(): typeof seedAnalytics;
 }
@@ -26,10 +29,34 @@ export function createStore(): Store {
   return {
     listDocuments: () => documents,
     getDocument: (documentId) => documents.find((document) => document.id === documentId),
+    addDocument: (document) => {
+      documents.unshift(document);
+      return document;
+    },
+    updateDocument: (documentId, updater) => {
+      const index = documents.findIndex((document) => document.id === documentId);
+      if (index < 0) {
+        return undefined;
+      }
+
+      documents[index] = updater(documents[index]);
+      return documents[index];
+    },
     listShipments: () => shipments,
     getShipment: (shipmentId) => shipments.find((shipment) => shipment.id === shipmentId),
+    findShipmentByHint: (hint) =>
+      shipments.find((shipment) =>
+        [
+          shipment.shipmentNumber,
+          shipment.awbNumber,
+          shipment.billOfLadingNumber,
+          shipment.containerNumber,
+          shipment.houseReference,
+        ]
+          .filter(Boolean)
+          .some((candidate) => candidate?.toLowerCase().includes(hint.toLowerCase())),
+      ),
     listExceptions: () => exceptions,
     getAnalytics: () => analytics,
   };
 }
-

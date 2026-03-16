@@ -1,8 +1,18 @@
 import { Router } from 'express';
 
-import type { DocumentListResponse } from '@docflow/shared';
+import { z } from 'zod';
+
+import type { DocumentListResponse, PartnerUploadInput } from '@docflow/shared';
 
 import type { Store } from '../data/store';
+import { ingestDocument } from '../services/document-ingest';
+
+const partnerUploadSchema = z.object({
+  filename: z.string().min(1),
+  mimeType: z.string().min(1),
+  shipmentHint: z.string().optional(),
+  externalReference: z.string().optional(),
+});
 
 export function createDocumentRouter(store: Store) {
   const router = Router();
@@ -33,6 +43,20 @@ export function createDocumentRouter(store: Store) {
     });
   });
 
+  router.post('/ingest', (request, response) => {
+    const result = partnerUploadSchema.safeParse(request.body);
+
+    if (!result.success) {
+      response.status(400).json({
+        message: 'Invalid ingest payload',
+        issues: result.error.flatten(),
+      });
+      return;
+    }
+
+    const created = ingestDocument(store, result.data as PartnerUploadInput);
+    response.status(201).json({ document: created });
+  });
+
   return router;
 }
-
