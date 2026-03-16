@@ -93,7 +93,10 @@ button {
 .hero-card,
 .metric-card,
 .chart-card,
-.placeholder-card {
+.placeholder-card,
+.table-card,
+.viewer-card,
+.details-card {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   background: rgba(11, 16, 23, 0.74);
@@ -208,6 +211,126 @@ button {
   padding: 28px;
 }
 
+.table-card,
+.viewer-card,
+.details-card {
+  padding: 24px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.doc-table tbody tr {
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.doc-table tbody tr:hover,
+.doc-table tbody tr.selected {
+  background: rgba(245, 178, 93, 0.1);
+}
+
+.doc-table td strong,
+.field-card strong {
+  display: block;
+}
+
+.doc-table td span {
+  color: rgba(247, 244, 234, 0.7);
+  font-size: 0.85rem;
+}
+
+.badge {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  text-transform: capitalize;
+}
+
+.badge.needs_review,
+.badge.classified {
+  background: rgba(245, 178, 93, 0.18);
+}
+
+.badge.validated,
+.badge.approved,
+.badge.published {
+  background: rgba(68, 180, 104, 0.2);
+}
+
+.workbench-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 18px;
+}
+
+.viewer-surface {
+  min-height: 520px;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02)),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.02),
+      rgba(255, 255, 255, 0.02) 14px,
+      transparent 14px,
+      transparent 28px
+    );
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: grid;
+  place-items: center;
+}
+
+.viewer-overlay {
+  text-align: center;
+  max-width: 380px;
+}
+
+.viewer-overlay span,
+.field-meta,
+.field-meta small {
+  color: rgba(247, 244, 234, 0.68);
+}
+
+.field-list {
+  display: grid;
+  gap: 12px;
+}
+
+.field-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.field-card.mismatch {
+  border: 1px solid rgba(255, 127, 80, 0.4);
+}
+
+.field-meta {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
 @media (max-width: 1080px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -227,5 +350,8 @@ button {
   .chart-card {
     grid-column: span 1;
   }
-}
 
+  .workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}

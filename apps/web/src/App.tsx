@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 
 import type { ShipmentDocument } from '@docflow/shared';
 
+import { DocumentInbox } from './components/document-inbox';
+import { ReviewWorkbench } from './components/review-workbench';
 import { useDocflowData } from './lib/use-docflow-data';
 import './styles.css';
 
@@ -137,6 +139,15 @@ function PlaceholderView({ title, body }: { title: string; body: string }) {
 
 export function App() {
   const [view, setView] = useState<ViewKey>('dashboard');
+  const { documents, shipments } = useDocflowData();
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | undefined>(
+    documents[0]?.id,
+  );
+
+  const selectedDocument = documents.find((document) => document.id === selectedDocumentId);
+  const selectedShipment = shipments.find(
+    (shipment) => shipment.id === selectedDocument?.linkedShipmentId,
+  );
 
   return (
     <div className="app-shell">
@@ -162,17 +173,13 @@ export function App() {
       <main className="main-content">
         {view === 'dashboard' && <DashboardView />}
         {view === 'inbox' && (
-          <PlaceholderView
-            title="Document Inbox"
-            body="Inbox queue, confidence badges, and shipment-linked intake will render here."
+          <DocumentInbox
+            documents={documents}
+            selectedDocumentId={selectedDocumentId}
+            onSelect={setSelectedDocumentId}
           />
         )}
-        {view === 'review' && (
-          <PlaceholderView
-            title="Review Workbench"
-            body="Side-by-side viewer, extracted fields, and mismatch resolution controls will render here."
-          />
-        )}
+        {view === 'review' && <ReviewWorkbench document={selectedDocument} shipment={selectedShipment} />}
         {view === 'mismatch' && (
           <PlaceholderView
             title="Mismatch Queue"
@@ -189,4 +196,3 @@ export function App() {
     </div>
   );
 }
-
