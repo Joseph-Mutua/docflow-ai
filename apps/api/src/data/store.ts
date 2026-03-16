@@ -17,6 +17,8 @@ export interface Store {
   getShipment(shipmentId: string): ShipmentRecord | undefined;
   findShipmentByHint(hint: string): ShipmentRecord | undefined;
   listExceptions(): DocumentException[];
+  addExceptions(items: DocumentException[]): DocumentException[];
+  replaceExceptionsForDocument(documentId: string, items: DocumentException[]): DocumentException[];
   getAnalytics(): typeof seedAnalytics;
 }
 
@@ -57,6 +59,15 @@ export function createStore(): Store {
           .some((candidate) => candidate?.toLowerCase().includes(hint.toLowerCase())),
       ),
     listExceptions: () => exceptions,
+    addExceptions: (items) => {
+      exceptions.unshift(...items);
+      return items;
+    },
+    replaceExceptionsForDocument: (documentId, items) => {
+      const remaining = exceptions.filter((item) => item.documentId !== documentId);
+      exceptions.splice(0, exceptions.length, ...items, ...remaining);
+      return items;
+    },
     getAnalytics: () => analytics,
   };
 }

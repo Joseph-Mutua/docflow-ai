@@ -2,6 +2,8 @@ import cors from 'cors';
 import express from 'express';
 
 import { createDocumentRouter } from './routes/documents';
+import { createExceptionRouter } from './routes/exceptions';
+import { createPartnerRouter } from './routes/partners';
 import { createShipmentRouter } from './routes/shipments';
 import { createStore } from './data/store';
 
@@ -17,8 +19,9 @@ export function createApp() {
   });
 
   app.use('/api/documents', createDocumentRouter(store));
+  app.use('/api/exceptions', createExceptionRouter(store));
+  app.use('/api/partners', createPartnerRouter(store));
   app.use('/api/shipments', createShipmentRouter(store));
 
   return app;
 }
-

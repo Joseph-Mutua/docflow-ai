@@ -5,8 +5,10 @@ import { z } from 'zod';
 import type { DocumentListResponse, PartnerUploadInput } from '@docflow/shared';
 
 import type { Store } from '../data/store';
+import { createExceptionsForDocument } from '../services/exception-orchestrator';
 import { ingestDocument } from '../services/document-ingest';
 import { extractDocumentFields } from '../services/document-extraction';
+import { buildExceptionNotifications } from '../services/notification-service';
 import { validateDocument } from '../services/document-validation';
 
 const partnerUploadSchema = z.object({
@@ -97,6 +99,12 @@ export function createDocumentRouter(store: Store) {
     }
 
     const validated = validateDocument(withExtraction, shipment);
+    const generatedExceptions = createExceptionsForDocument({
+      ...withExtraction,
+      validationIssues: validated.issues,
+    });
+    store.replaceExceptionsForDocument(current.id, generatedExceptions);
+    const notifications = buildExceptionNotifications(withExtraction, generatedExceptions);
 
     const finalized = store.updateDocument(current.id, (document) => ({
       ...document,
@@ -113,10 +121,20 @@ export function createDocumentRouter(store: Store) {
           timestamp: new Date().toISOString(),
           note: validated.issues.length > 0 ? 'Validation found issues' : 'Validation passed',
         },
+        ...(notifications.timelineEvent ? [notifications.timelineEvent] : []),
       ],
+      customValues: {
+        ...document.customValues,
+        notificationCount: notifications.messages.length,
+      },
     }));
 
-    response.json({ document: finalized, shipment });
+    response.json({
+      document: finalized,
+      shipment,
+      exceptions: generatedExceptions,
+      notifications: notifications.messages,
+    });
   });
 
   return router;
