@@ -148,11 +148,25 @@ export function App() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | undefined>(
     documents[0]?.id,
   );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const selectedDocument = documents.find((document) => document.id === selectedDocumentId);
   const selectedShipment = shipments.find(
     (shipment) => shipment.id === selectedDocument?.linkedShipmentId,
   );
+
+  function toggleSelected(documentId: string) {
+    setSelectedIds((current) =>
+      current.includes(documentId)
+        ? current.filter((item) => item !== documentId)
+        : [...current, documentId],
+    );
+  }
+
+  async function runBulkAction(action: 'approve' | 'reprocess' | 'escalate') {
+    await docflow.bulkReviewAction(selectedIds, action);
+    setSelectedIds([]);
+  }
 
   return (
     <div className="app-shell">
@@ -181,7 +195,10 @@ export function App() {
           <DocumentInbox
             documents={documents}
             selectedDocumentId={selectedDocumentId}
+            selectedIds={selectedIds}
             onSelect={setSelectedDocumentId}
+            onToggle={toggleSelected}
+            onBulkAction={runBulkAction}
           />
         )}
         {view === 'review' && <ReviewWorkbench document={selectedDocument} shipment={selectedShipment} />}

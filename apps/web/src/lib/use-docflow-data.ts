@@ -18,6 +18,8 @@ interface DocflowDataState {
   analytics: AnalyticsSnapshot;
 }
 
+type BulkAction = 'approve' | 'reprocess' | 'escalate';
+
 const fallbackState: DocflowDataState = {
   documents: fallbackDocuments,
   shipments: fallbackShipments,
@@ -56,11 +58,7 @@ export function useDocflowData() {
     };
   }, []);
 
-  async function runReviewAction(
-    documentId: string,
-    decision: 'approve' | 'reprocess' | 'escalate',
-    reason: string,
-  ) {
+  async function runReviewAction(documentId: string, decision: BulkAction, reason: string) {
     if (remoteAvailable) {
       try {
         const response = await fetch('/api/graphql', {
@@ -120,6 +118,68 @@ export function useDocflowData() {
     }));
   }
 
+  async function bulkReviewAction(documentIds: string[], action: BulkAction) {
+    if (documentIds.length === 0) {
+      return;
+    }
+
+    if (remoteAvailable) {
+      try {
+        const response = await fetch('/api/graphql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operationName: 'BulkReviewMutation',
+            variables: {
+              input: {
+                documentIds,
+                action,
+                actor: 'docflow.operator',
+              },
+            },
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Bulk action failed');
+        }
+
+        const result = (await response.json()) as {
+          data?: { bulkReviewAction?: ShipmentDocument[] };
+        };
+
+        if (result.data?.bulkReviewAction) {
+          const updates = new Map(result.data.bulkReviewAction.map((document) => [document.id, document]));
+          setState((current) => ({
+            ...current,
+            documents: current.documents.map((document) => updates.get(document.id) ?? document),
+          }));
+          return;
+        }
+      } catch {
+        setRemoteAvailable(false);
+      }
+    }
+
+    setState((current) => ({
+      ...current,
+      documents: current.documents.map((document) =>
+        documentIds.includes(document.id)
+          ? {
+              ...document,
+              status:
+                action === 'approve'
+                  ? 'approved'
+                  : action === 'reprocess'
+                    ? 'classified'
+                    : 'needs_review',
+              queue: action === 'approve' ? 'approval' : 'review',
+            }
+          : document,
+      ),
+    }));
+  }
+
   return {
     ...state,
     approveDocument: (documentId: string) =>
@@ -128,5 +188,6 @@ export function useDocflowData() {
       runReviewAction(documentId, 'reprocess', 'Reprocess requested from Mismatch Queue'),
     escalateDocument: (documentId: string) =>
       runReviewAction(documentId, 'escalate', 'Escalated from Mismatch Queue'),
+    bulkReviewAction,
   };
 }

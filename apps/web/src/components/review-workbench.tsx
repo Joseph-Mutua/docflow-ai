@@ -1,4 +1,5 @@
 import type { ShipmentDocument, ShipmentRecord } from '@docflow/shared';
+import { AuditTimeline } from './audit-timeline';
 
 interface ReviewWorkbenchProps {
   document?: ShipmentDocument;
@@ -18,7 +19,8 @@ export function ReviewWorkbench({ document, shipment }: ReviewWorkbenchProps) {
   const previewUrl = `https://cdn.docflow.local/previews/${encodeURIComponent(document.fileName)}`;
 
   return (
-    <section className="workbench-grid">
+    <section className="review-layout">
+      <div className="workbench-grid">
       <article className="viewer-card">
         <div className="card-heading">
           <h2>Document Viewer</h2>
@@ -60,6 +62,8 @@ export function ReviewWorkbench({ document, shipment }: ReviewWorkbenchProps) {
           })}
         </div>
       </article>
+      </div>
+      <AuditTimeline events={document.timeline} />
     </section>
   );
 }
@@ -86,4 +90,3 @@ function getExpectedValue(shipment: ShipmentRecord, fieldKey: string) {
       return undefined;
   }
 }
-
