@@ -6,6 +6,8 @@ import type { DocumentListResponse, PartnerUploadInput } from '@docflow/shared';
 
 import type { Store } from '../data/store';
 import { ingestDocument } from '../services/document-ingest';
+import { extractDocumentFields } from '../services/document-extraction';
+import { validateDocument } from '../services/document-validation';
 
 const partnerUploadSchema = z.object({
   filename: z.string().min(1),
@@ -56,6 +58,65 @@ export function createDocumentRouter(store: Store) {
 
     const created = ingestDocument(store, result.data as PartnerUploadInput);
     response.status(201).json({ document: created });
+  });
+
+  router.post('/:documentId/process', (request, response) => {
+    const current = store.getDocument(request.params.documentId);
+
+    if (!current) {
+      response.status(404).json({ message: 'Document not found' });
+      return;
+    }
+
+    const shipment = current.linkedShipmentId
+      ? store.getShipment(current.linkedShipmentId)
+      : undefined;
+
+    const extracted = extractDocumentFields(current, shipment);
+
+    const withExtraction = store.updateDocument(current.id, (document) => ({
+      ...document,
+      status: 'extracted',
+      extractionConfidence: extracted.extractionConfidence,
+      extractedFields: extracted.fields,
+      timeline: [
+        ...document.timeline,
+        {
+          id: `evt_${crypto.randomUUID()}`,
+          type: 'extracted',
+          actor: 'system',
+          timestamp: new Date().toISOString(),
+          note: `Extracted ${extracted.fields.length} fields`,
+        },
+      ],
+    }));
+
+    if (!withExtraction) {
+      response.status(500).json({ message: 'Failed to process document' });
+      return;
+    }
+
+    const validated = validateDocument(withExtraction, shipment);
+
+    const finalized = store.updateDocument(current.id, (document) => ({
+      ...document,
+      status: validated.issues.length > 0 ? 'needs_review' : 'validated',
+      queue: validated.issues.length > 0 ? 'review' : 'approval',
+      validationIssues: validated.issues,
+      validationScore: validated.validationScore,
+      timeline: [
+        ...document.timeline,
+        {
+          id: `evt_${crypto.randomUUID()}`,
+          type: 'validated',
+          actor: 'system',
+          timestamp: new Date().toISOString(),
+          note: validated.issues.length > 0 ? 'Validation found issues' : 'Validation passed',
+        },
+      ],
+    }));
+
+    response.json({ document: finalized, shipment });
   });
 
   return router;
