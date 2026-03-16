@@ -1,0 +1,82 @@
+query DocumentInboxQuery {
+  documentInbox {
+    id
+    fileName
+    type
+    status
+    queue
+    classifierConfidence
+    extractionConfidence
+    validationScore
+    linkedShipmentId
+    attachment {
+      previewUrl
+      downloadUrl
+    }
+  }
+  analytics {
+    autoApprovalRate
+    extractionAccuracy
+    exceptionRate
+    touchlessPublished
+  }
+  exceptionQueue {
+    id
+    title
+    severity
+    status
+  }
+}
+
+query DocumentWorkbenchQuery($documentId: ID!) {
+  documentWorkbench(documentId: $documentId) {
+    document {
+      id
+      fileName
+      type
+      extractedFields {
+        key
+        label
+        value
+        confidence
+      }
+      timeline {
+        type
+        actor
+        timestamp
+        note
+      }
+    }
+    shipment {
+      shipmentNumber
+      customerName
+      consignee {
+        name
+      }
+      hsCodes
+    }
+    exceptions {
+      id
+      title
+      description
+      severity
+    }
+  }
+}
+
+mutation ApproveDocumentMutation($input: ReviewActionInput!) {
+  approveDocument(input: $input) {
+    id
+    status
+    queue
+  }
+}
+
+mutation BulkReviewMutation($input: BulkActionInput!) {
+  bulkReviewAction(input: $input) {
+    id
+    status
+    queue
+  }
+}
+

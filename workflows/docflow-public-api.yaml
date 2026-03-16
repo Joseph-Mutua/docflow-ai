@@ -1,0 +1,38 @@
+name: DocFlowPartnerUploadApi
+type: publicApiWorkflow
+path: /public/docflow/upload
+method: POST
+auth:
+  mode: oauth2
+  scopes:
+    - docflow.upload
+rateLimit:
+  requestsPerMinute: 120
+openApi:
+  summary: Submit shipment documents for AI classification and review
+  tags:
+    - DocFlow AI
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [filename, mimeType]
+        properties:
+          filename:
+            type: string
+          mimeType:
+            type: string
+          shipmentHint:
+            type: string
+          externalReference:
+            type: string
+workflow:
+  entrypoint: DocumentReceived
+  response:
+    status: 202
+    body:
+      documentId: "{{ workflow.document.id }}"
+      pollUrl: "/public/docflow/status/{{ workflow.document.id }}"
+

@@ -1,0 +1,141 @@
+name: docflow-ai
+label: DocFlow AI
+description: AI shipment document intelligence and exception operations workbench
+version: 0.1.0
+icon: file-search
+permissions:
+  - id: docflow.view
+    label: View DocFlow AI console
+  - id: docflow.review
+    label: Review and correct extracted fields
+  - id: docflow.approve
+    label: Approve documents for publish
+  - id: docflow.manageRules
+    label: Configure validation and notification rules
+routes:
+  - id: overview
+    path: /docflow
+    component: docflow-dashboard
+    permissions: [docflow.view]
+  - id: inbox
+    path: /docflow/inbox
+    component: docflow-inbox
+    permissions: [docflow.view]
+  - id: review
+    path: /docflow/review/:documentId
+    component: docflow-review-workbench
+    permissions: [docflow.view, docflow.review]
+  - id: approvals
+    path: /docflow/approvals
+    component: docflow-approval-center
+    permissions: [docflow.view, docflow.approve]
+components:
+  - id: docflow-dashboard
+    type: page
+    title: DocFlow AI Overview
+    blocks:
+      - type: summaryCards
+        dataSource:
+          graphql:
+            operationName: DocumentInboxQuery
+        metrics:
+          - label: Auto-Approval Rate
+            path: analytics.autoApprovalRate
+            format: percent
+          - label: Extraction Accuracy
+            path: analytics.extractionAccuracy
+            format: percent
+          - label: Exception Rate
+            path: analytics.exceptionRate
+            format: percent
+      - type: chart
+        title: Document Mix
+        dataPath: analytics.byType
+  - id: docflow-inbox
+    type: page
+    title: Document Inbox
+    blocks:
+      - type: dataGrid
+        dataSource:
+          graphql:
+            operationName: DocumentInboxQuery
+            path: documentInbox
+        selectable: true
+        columns:
+          - key: fileName
+            label: File Name
+          - key: type
+            label: Document Type
+          - key: status
+            label: Status
+          - key: queue
+            label: Queue
+          - key: extractionConfidence
+            label: Confidence
+            format: percent
+        actions:
+          - label: Bulk Approve
+            type: mutation
+            graphql:
+              operationName: BulkReviewMutation
+            successNotification: Documents approved for publish
+          - label: Escalate
+            type: mutation
+            graphql:
+              operationName: BulkReviewMutation
+  - id: docflow-review-workbench
+    type: splitPane
+    title: Review Workbench
+    left:
+      type: attachmentViewer
+      query:
+        graphql:
+          operationName: DocumentWorkbenchQuery
+    right:
+      type: form
+      sections:
+        - title: Extracted Fields
+          sourcePath: document.extractedFields
+        - title: Validation Issues
+          sourcePath: exceptions
+      actions:
+        - label: Reprocess
+          workflow: NeedsHumanReview
+        - label: Approve
+          graphql:
+            operationName: ApproveDocumentMutation
+  - id: docflow-approval-center
+    type: page
+    title: Approval Center
+    blocks:
+      - type: queue
+        source:
+          graphql:
+            operationName: DocumentInboxQuery
+            path: documentInbox
+        filters:
+          - field: status
+            operator: in
+            value: [validated, approved]
+entities:
+  - name: shipmentDocument
+    extends: Attachment
+    customFields:
+      - key: docflow.type
+        type: string
+      - key: docflow.classifierConfidence
+        type: number
+      - key: docflow.extractionPayload
+        type: json
+      - key: docflow.validationScore
+        type: number
+      - key: docflow.exceptionStatus
+        type: string
+defaultData:
+  - type: dashboardPreset
+    key: docflow-default
+    value:
+      landingRoute: /docflow
+      filters:
+        status: [uploaded, classified, needs_review, validated]
+

@@ -1,0 +1,62 @@
+name: DocFlowLifecycle
+description: Shipment document intelligence lifecycle for uploads, extraction, review, and publish
+triggers:
+  - name: DocumentReceived
+    event: attachment.created
+    conditions:
+      - field: attachment.parentEntityType
+        operator: in
+        value: [Order, Job, Shipment]
+    actions:
+      - type: graphqlMutation
+        operationName: CreateDocumentRecord
+      - type: workflow
+        next: ExtractionCompleted
+  - name: ExtractionCompleted
+    event: docflow.extraction.completed
+    actions:
+      - type: rulesEngine
+        profile: shipment-document-validation
+      - type: workflow
+        next: ValidationFailed
+      - type: workflow
+        next: Approved
+  - name: ValidationFailed
+    event: docflow.validation.failed
+    actions:
+      - type: createTask
+        queue: document-review
+      - type: notify
+        channels: [email, slack]
+        recipients:
+          - ops-alerts@cxtms.example
+          - '#docflow-exceptions'
+      - type: workflow
+        next: NeedsHumanReview
+  - name: NeedsHumanReview
+    event: docflow.review.required
+    actions:
+      - type: assign
+        role: document-operator
+      - type: awaitTaskResolution
+  - name: Approved
+    event: docflow.document.approved
+    actions:
+      - type: updateEntity
+        entity: Attachment
+        set:
+          customValues.docflow.exceptionStatus: cleared
+      - type: workflow
+        next: PublishToOrder
+  - name: PublishToOrder
+    event: docflow.publish.requested
+    actions:
+      - type: graphqlMutation
+        operationName: PublishDocumentToOrder
+      - type: audit
+        sink: s3://cxtms-audit/docflow-ai/
+      - type: notify
+        channels: [email]
+        recipients:
+          - ops-publish@cxtms.example
+
