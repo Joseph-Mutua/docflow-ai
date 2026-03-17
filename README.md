@@ -2,6 +2,14 @@
 
 DocFlow AI is a reference implementation of an AI shipment document intelligence and exception-resolution workbench designed to fit the public CXTMS platform shape. It combines a React operator console, a Node.js orchestration API, shared logistics domain types, and CXTMS-style YAML module/workflow assets.
 
+## Live demo
+
+- Web app: https://docflow-ai-web.vercel.app/
+
+## Overview screenshot
+
+![DocFlow AI overview](docs/overview.png)
+
 The project models a document-heavy logistics workflow:
 
 1. ingest shipment documents
@@ -364,4 +372,3 @@ These are lightweight local scaffolds for containerized development. They are us
 ## Related documentation
 
 - [docs/architecture.md](/d:/WORK/cxtms/docs/architecture.md)
-
